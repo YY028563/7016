@@ -1,0 +1,90 @@
+# Lab 3: One-Way ANOVA Analysis on World Energy Dataset
+# Course: Basic Data Analytics (Statistical Methods)
+import pandas as pd
+import numpy as np
+from scipy import stats
+
+# ======================
+# Step 1: Load Local Dataset
+# ======================
+# Read the local CSV file (must be in the same folder)
+df = pd.read_csv('C:/Users/Accelerate/Desktop/CALSS/7016/lab3/WorldEnergy.csv')
+
+# Select required columns and remove missing values
+data = df[['country', 'primary_energy_consumption']].dropna()
+
+# Extract data for 3 representative countries
+group_usa = data[data['country'] == 'United States']['primary_energy_consumption']
+group_china = data[data['country'] == 'China']['primary_energy_consumption']
+group_india = data[data['country'] == 'India']['primary_energy_consumption']
+
+# Define groups and parameters
+groups = [group_usa, group_china, group_india]
+num_groups = 3       # Number of groups (countries)
+total_samples = len(group_usa) + len(group_china) + len(group_india)
+
+# ======================
+# Step 2: Descriptive Statistics
+# ======================
+print("=== Descriptive Statistics ===")
+print(f"USA Mean:\t\t{group_usa.mean():.4f}")
+print(f"China Mean:\t\t{group_china.mean():.4f}")
+print(f"India Mean:\t\t{group_india.mean():.4f}\n")
+
+# ======================
+# Step 3: Full ANOVA Calculation
+# ======================
+# Grand mean of all data
+grand_mean = np.concatenate(groups).mean()
+
+# Sum of Squares Between Groups (SSB)
+ss_between = sum([len(g) * (g.mean() - grand_mean) ** 2 for g in groups])
+
+# Sum of Squares Within Groups (SSW)
+ss_within = sum([((g - g.mean()) ** 2).sum() for g in groups])
+
+# Degrees of freedom
+df_between = num_groups - 1
+df_within = total_samples - num_groups
+
+# Mean Squares
+ms_between = ss_between / df_between
+ms_within = ss_within / df_within
+
+# F-statistic
+f_statistic = ms_between / ms_within
+
+# Calculate p-value from F-distribution
+p_value = stats.f.sf(f_statistic, df_between, df_within)
+
+# Effect Size: Eta Squared (η²)
+eta_squared = ss_between / (ss_between + ss_within)
+
+# ======================
+# Step 4: Print ANOVA Table (Same format as your image)
+# ======================
+print("=" * 70)
+print("\t\t\tONE-WAY ANOVA SUMMARY TABLE")
+print("=" * 70)
+print(f"Source\t\tSum Sq\t\t\tdf\tMS\t\tF\t\tp-value\t\tEta²")
+print(f"Country\t\t{ss_between:.3f}\t{df_between}\t{ms_between:.3f}\t{f_statistic:.4f}\t{p_value:.4e}\t{eta_squared:.4f}")
+print(f"Residual\t{ss_within:.3f}\t{df_within}\t{ms_within:.3f}")
+print("=" * 70)
+
+# ======================
+# Step 5: Statistical Conclusion
+# ======================
+alpha = 0.05
+print(f"\nSignificance Level (α) = {alpha}")
+print(f"F({df_between}, {df_within}) = {f_statistic:.4f}, p = {p_value:.4e}")
+
+print("\nHypotheses:")
+print("H0: The mean primary energy consumption is equal across all three countries.")
+print("H1: At least one country has a different mean primary energy consumption.")
+
+if p_value < alpha:
+    print("\nRESULT: Reject the null hypothesis H0")
+    print("CONCLUSION: There is a HIGHLY SIGNIFICANT difference among countries.")
+else:
+    print("\nRESULT: Fail to reject the null hypothesis H0")
+    print("CONCLUSION: No significant difference among countries.")
